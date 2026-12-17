@@ -1,63 +1,71 @@
-# Лабораторна робота №6. Автоматизоване тестування Python-програм
+# Лабораторна робота №7. Робота з базами даних у Python
 
 Варіант 3 — інтернет-магазин. Дербаль Олександр, ФеП-33.
 
-## Запуск на Windows
-Розпакуйте Lab_06.zip. У папці Lab_06 відкрийте cmd. Потрібен Python 3.12 та
-інтернет для першого встановлення залежностей. Тести виконуються локально.
+## Перший запуск у Windows
+
+Розпакуйте архів і відкрийте cmd у папці Lab_07 поряд з alembic.ini.
+Використовуйте Python 3.12 із SQLite 3.35 або новішою (RETURNING та DROP COLUMN).
 
 ```bat
 py -3.12 -m venv .venv
 .venv\Scripts\activate.bat
 python -m pip install -e ".[dev]"
-python -m pytest -q
+alembic upgrade head
+store-db seed
+store-db list
 ```
 
-Для Linux або macOS перші дві команди замініть на python3.12 -m venv .venv
-і source .venv/bin/activate. У PyCharm виберіть інтерпретатор .venv,
-запускач pytest та робочу папку Lab_06.
+Для наступного запуску достатньо активувати середовище і виконати store-db list.
+Робоча база shop.sqlite3 зберігає зміни. Початкові дані додаються один раз у порожню БД.
+Готовий приклад можна переглянути командою store-db --db examples/shop-demo.db list.
+Перед змінами працюйте з копією прикладу.
 
-## Команди для захисту
-Кожну команду запускайте окремо з кореня проєкту.
+## Сценарій із початковими даними
 
 ```bat
-python -m pytest -q -m "not integration"
-python -m pytest -q -m integration
-python -m pytest -v tests/unit/test_products.py
-python -m pytest -v tests/unit/test_dependencies.py::test_pricing_failure
-python -m pytest -v tests/integration/test_pipeline.py::test_pipeline
-python -m pytest -q -k boolean_cannot
-python -m pytest -q --cov=src --cov-branch --cov-report=term-missing --cov-report=html
+store-db demo
+store-db find --name МИШ
+store-db find --category Аудіо
+store-db buy 1 2
+store-db buy 1 3
+store-db get 1
+store-db list
+```
+
+demo створює, читає, змінює і видаляє тимчасовий товар, потім скасовує транзакцію.
+Перша покупка залишає 2 миші, друга завершується з кодом 1 через нестачу.
+Вартість запасів змінюється з 5912,00 до 5011,00 грн.
+
+## Зміни каталогу
+
+```bat
+store-db category Спорт
+store-db add Ролики 4 970.00 4 --description Сині
+store-db get 7
+store-db update 7 930.50 5
+store-db delete 7
+```
+
+Підставте фактичні коди категорії та товару, якщо вони відрізняються.
+Ціна вводиться у гривнях через крапку, у БД зберігається в копійках.
+Категорії та товари пов’язані через products.category_id. Видалення категорії з товарами заборонено.
+
+## Код і перевірки
+
+У src/store_db розміщено підключення (database.py), моделі (models.py),
+репозиторії (repositories.py), пошук sqlite3 (queries.py), покупку (services.py)
+та консоль (main.py). Міграція 001 створює каталог, 002 додає description.
+На тестовій копії можна виконати alembic downgrade 001, потім alembic upgrade head.
+Під час відкату вміст description втрачається.
+
+```bat
+alembic current
+alembic check
+pytest -v tests/integration/test_database.py
+pytest -v --cov=src --cov-branch
 python -m mypy src
 ```
 
-Повторний запуск покриття формує htmlcov/index.html. Збережений звіт міститься
-в reports/htmlcov/index.html, початкові показники — у reports/before.json.
-Поріг сукупного покриття 80 % налаштований у pyproject.toml.
-Результат перевірки на Python 3.12.16, pytest 9.2.0, pytest-cov 7.1.0,
-coverage 7.18.0 та pytest-asyncio 1.5.0 — 132 успішні випадки, 0 помилок.
-
-## Досліди
-```bat
-python -m pytest -q experiments/test_examples.py
-python experiments/probes.py
-```
-
-Перший запуск демонструє два тести знижки. Другий створює окремі тимчасові
-файли з навмисною помилкою та нестабільним тестом. У його виведенні очікуються
-failed. У робочому наборі tests цих дослідів немає. Кількість випадкових
-відмов змінюється. Результати зафіксованого запуску є в reports/probes.txt.
-Для перевірки ізоляції тричі запустіть test_pipeline вказаною вище командою.
-У тесті перед записом перевіряється відсутність файла.
-
-## Структура
-- tests/conftest.py — спільні фікстури. tests/unit — каталог, ціни, зовнішні
-  залежності та конфігурація. tests/integration — імпорт, експорт, команди.
-- Тести попередніх робіт у корені tests також запускаються через pytest.
-- src/domain_app — склад, кошик, знижки та асинхронний постачальник.
-- src/reliable_importer — CSV, YAML і JSON. Змінна STORE_MIN_STOCK має
-  пріоритет над minimum_stock. Перед кожним тестом її ізольовано.
-- src/online_store, src/stream_processor — меню та обробка потоків.
-
-Для огляду історії ЛР №6 виконайте git log --oneline 72d623b..HEAD.
-Репозиторій origin — https://github.com/OlexandrDerbal/Lab_06.git.
+Тести створюють окремі SQLite-файли у tmp_path. Збережені матеріали в reports та
+[попередня інструкція](docs/Lab_06.md) стосуються роботи №6.
