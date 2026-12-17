@@ -4,16 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "online-store-lab"
-version = "0.6.0"
+version = "0.7.0"
 description = "Console inventory for an online store"
 requires-python = ">=3.11"
-dependencies = ["PyYAML>=6.0,<7"]
+dependencies = ["PyYAML>=6.0,<7", "SQLAlchemy>=2.0,<2.1", "alembic>=1.13,<2"]
 
 [project.scripts]
 online-store = "online_store.main:main"
 store-stream = "stream_processor.main:main"
 store-oop = "domain_app.main:main"
 store-import = "reliable_importer.main:main"
+store-db = "store_db.main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
