@@ -2,7 +2,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from domain_app.models import InsufficientStock
+from .routes import router
 from fastapi_offline import FastAPIOffline
 
 from store_db.database import DB, engine_for, sessions
@@ -21,6 +25,15 @@ def create_app(path: Path = DB) -> FastAPI:
     app = FastAPIOffline(title="Інтернет-магазин", version="0.8.0",
                          description="Каталог товарів та облік запасів",
                          lifespan=lifespan)
+    @app.exception_handler(LookupError)
+    async def missing(request: Request, exc: LookupError) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=404)
+
+    @app.exception_handler(InsufficientStock)
+    async def shortage(request: Request, exc: InsufficientStock) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    app.include_router(router)
     return app
 
 
