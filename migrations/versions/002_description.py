@@ -11,5 +11,4 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("products") as batch:
-        batch.drop_column("description")
+    op.drop_column("products", "description")
