@@ -2,7 +2,8 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 
-from .schemas import Code, ProductCreate, ProductOut, ProductPatch, Purchase, Receipt, Summary
+from .client import batch
+from .schemas import Result, Code, ProductCreate, ProductOut, ProductPatch, Purchase, Receipt, Summary
 from .service import Catalog
 
 router = APIRouter(tags=["Магазин"])
@@ -55,3 +56,11 @@ def purchase(id: Code, data: Purchase, service: Service) -> Receipt:
 @router.get("/summary", summary="Вартість запасів та найдорожчий товар")
 def summary(service: Service) -> Summary:
     return service.summary()
+
+
+@router.get("/batch", summary="Паралельно отримати кілька товарів")
+async def many(request: Request, ids: Annotated[list[Code], Query(min_length=1, max_length=20)],
+               timeout: float = Query(2.0, gt=0, le=10),
+               retries: int = Query(2, ge=0, le=3)) -> list[Result]:
+    state = request.app.state
+    return await batch(state.client, ids, state.gate, timeout, retries)

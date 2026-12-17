@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -22,6 +23,7 @@ def create_app(path: Path = DB, base_url: str = "http://127.0.0.1:8000") -> Fast
         try:
             async with httpx.AsyncClient(base_url=base_url, trust_env=False) as client:
                 app.state.client = client
+                app.state.gate = asyncio.Semaphore(3)
                 yield
         finally:
             engine.dispose()
