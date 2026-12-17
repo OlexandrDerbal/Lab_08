@@ -2,6 +2,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx
+
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -12,13 +14,15 @@ from fastapi_offline import FastAPIOffline
 from store_db.database import DB, engine_for, sessions
 
 
-def create_app(path: Path = DB) -> FastAPI:
+def create_app(path: Path = DB, base_url: str = "http://127.0.0.1:8000") -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = engine_for(path)
         app.state.factory = sessions(engine)
         try:
-            yield
+            async with httpx.AsyncClient(base_url=base_url, trust_env=False) as client:
+                app.state.client = client
+                yield
         finally:
             engine.dispose()
 
